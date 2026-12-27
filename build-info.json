@@ -1,23 +1,29 @@
 {
   "name": "MPC NES",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "target": "Akai MPC One Gen 2 (ACVA3, ARM64) / MPC One Gen 1 (ARM32), MPC OS 3.11+",
   "frontend": "MPC NES custom frontend (GPL-2.0-or-later)",
   "core": "QuickNES nes_emu (LGPL-2.1-or-later modules)",
   "zig": "zig.exe",
+  "unifont": {
+    "version": "18.0.02",
+    "coverage": "BMP U+0000..U+FFFF (16x16 / 8x16 glyphs)",
+    "sha256": "4dfc1aa369fc44bdf734608c965309860b5f81c2ec96045001e1157a11bbbf4f",
+    "license": "SIL OFL 1.1 + GPL-2.0-or-later with font embedding exception"
+  },
   "binaries": [
     {
       "id": "arm32",
       "binary": "bin/mpc-nes-arm32",
-      "size": 846200,
-      "sha256": "eeed1ba3ec039475db92172555c5d23821dd1d975d118e2a0a947bf623427c3c",
+      "size": 2946120,
+      "sha256": "f0b96e3c9d72e4725dfbe594430f3d3e69eda5761e4846128b7ca04a45555a50",
       "elf_target": "arm-linux-musleabihf"
     },
     {
       "id": "arm64",
       "binary": "bin/mpc-nes-arm64",
-      "size": 938128,
-      "sha256": "8d2ef5b187b97082132bb452608f40f261ee6e83f56eccdc424371c49ec790e5",
+      "size": 3039920,
+      "sha256": "b63a2c0e66d81effaf6bc0cc63561733ee4c9a806177a4391adb115c1c77cd9e",
       "elf_target": "aarch64-linux-musl"
     }
   ],

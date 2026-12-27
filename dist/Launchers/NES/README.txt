@@ -1,4 +1,4 @@
-MPC NES 1.0.0 - Akai MPC One Gen 1 / Gen 2
+MPC NES 1.0.1 - Akai MPC One Gen 1 / Gen 2
 ==========================================
 
 A real NES emulator for MPC One, using the QuickNES core and running through
@@ -13,8 +13,11 @@ Install
      tiles and press the NES tile.
   3. In the ROM browser use D-PAD up/down or the DATA JOG WHEEL to choose
      a .nes file, then A, START or push the data wheel to play.  Put your
-     own ROMs in the roms/ folder beside launch.sh.  The bundled
-     nes-starter-kit.nes and falling.nes are MIT-licensed homebrew examples.
+     own ROMs in the roms/ folder beside launch.sh.  The list grows
+     dynamically (no fixed entry limit); UTF-8 names are rendered with
+     embedded GNU Unifont BMP glyphs.  ROMs are read directly from the
+     drive.  The bundled nes-starter-kit.nes and falling.nes are
+     MIT-licensed homebrew examples.
   4. Hold STOP or MENU for about 1.2 seconds to quit back to MPC OS.
      In-game, press pad15 (MENU action) to save and return to ROM browser.
 
@@ -43,8 +46,9 @@ Saves
   Battery-backed cartridge SRAM is written to saves/<rom-name>.sav beside
   launch.sh when the drive is writable, and loaded on the next run.  The
   launcher log is nes-launch.log (or /tmp/mpc-nes-launch.log if read-only).
-  ROMs and the executable are copied to RAM first because the drive can be
-  mounted noexec.
+  Only the executable is copied to RAM because the drive can be mounted
+  noexec; ROMs are read directly from the drive, so large ROM libraries
+  do not consume RAM.
 
 Licenses
   QuickNES core: LGPL-2.1-or-later (see ../vendor/quicknes/LICENSE).

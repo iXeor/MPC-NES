@@ -81,9 +81,11 @@ to its product ID `0x46`).
 - **QuickNES 0.7.0 core** vendored as plain C sources (`vendor/quicknes/nes_emu`), compiled into
   a single static executable (no libretro wrapper/SDL/Qt dependency). iNES/NES 2.0 loading and
   the core's supported mappers; typical mapper 0/1/2/3/4/7 and MMC3 games work.
-- **ROM browser** on the same pixel framebuffer used by the emulator: custom 8×8 font, list
-  scrolling, selected-row highlight, error message when a ROM is unsupported. No external UI
-  toolkit.
+- **ROM browser** on the same pixel framebuffer used by the emulator: dynamically growing list
+  with no fixed entry limit, scrolling, selected-row highlight, and an error message when a ROM
+  is unsupported. ASCII filenames use the 8×8 bitmap font; UTF-8 names are decoded and rendered
+  in 16×16 cells from embedded **GNU Unifont 18.0.02 BMP** glyphs (Chinese, Japanese, Korean,
+  Cyrillic, accented Latin, etc.). No external UI toolkit or system font is needed.
 - **Video**: DRM/KMS dumb buffers, portrait 800×1280 DSI output rotated 90° into an upright
   1280×800 XRGB8888 canvas. NES frames (256×240) use integer 3× scaling, centred at 768×720.
   Double-buffered **asynchronous** KMS page flips; the display refreshes at its own rate
@@ -99,9 +101,10 @@ to its product ID `0x46`).
   Per-pad/button edge debouncing tolerates G2 repeated pressure Note On frames and mirror-port
   deliveries, exactly as fixed in the DOOM port. Battery SRAM is loaded/saved as
   `saves/<rom>.sav` when writable.
-- **Launcher**: `launch.sh` copies the ELF and ROMs to `/tmp`, chmods them, stops `acvs`, runs
-  NES with `HOME`/ROM/save/control directories set, and restores `acvs` on EXIT and on
-  HUP/INT/TERM. No system files or firmware are modified. MPC_NES_MAX_FRAMES and
+- **Launcher**: `launch.sh` copies only the ELF to `/tmp`, chmods it, stops `acvs`, runs NES
+  with `HOME`/ROM/save/control directories set, and restores `acvs` on EXIT and on
+  HUP/INT/TERM. ROMs are read directly from the drive (so a 1377-ROM library does not exhaust
+  RAM). No system files or firmware are modified. MPC_NES_MAX_FRAMES and
   MPC_NES_AUTOLOAD are test-only environment knobs.
 
 ### Build from source
@@ -117,7 +120,7 @@ python validate_package.py      # ELF/Launcher/demo ROM/ZIP validation
 
 Outputs: `build/bin/mpc-nes-arm32`, `build/bin/mpc-nes-arm64`,
 `dist/Launchers/NES/`, `dist/MPC-NES-MPC-One.zip`, `build-info.json`.
-The final ARM64 binary is 938,128 bytes; its SHA-256 is recorded in `build-info.json`.
+The final ARM64 binary is 3,039,920 bytes; its SHA-256 is recorded in `build-info.json`.
 `build.py` compiles the frontend with warnings enabled and the vendored QuickNES files with
 warnings suppressed; both targets are static musl ELF (`armv7hf` EABI5 and `aarch64`).
 
@@ -129,9 +132,12 @@ warnings suppressed; both targets are static musl ELF (`armv7hf` EABI5 and `aarc
 - `src/mpc_audio.c` — ALSA PCM device setup and audio thread/ring.
 - `src/mpc_input.c`, `src/mpc_controls.c`, `src/mpc_midi.c` — raw MIDI pads/buttons, remapping
   and LED functional zones.
-- `src/mpc_ui.c`, `src/font8x8_basic.h` — small bitmap font and drawing helpers.
+- `src/mpc_ui.c`, `src/font8x8_basic.h` — ASCII bitmap font, UTF-8 decoder, Unifont glyph
+  renderer, filename truncation and drawing helpers.
 - `vendor/quicknes/` — vendored QuickNES `nes_emu` C sources, RetroArch MIT endian headers,
   GPL license and provenance note (`SOURCE.txt`).
+- `vendor/unifont/` — GNU Unifont 18.0.02 BMP bitmap data (`unifont_bmp.bin`, 65,536 code points),
+  license, provenance note and the generator script in `tools/make_unifont_bmp.py`.
 - `launcher/` — `launch.sh`, `launcher.json`, 70×70 NES controller tile, quick README,
   default `controls.cfg`, MIT demo ROM + license.
 - `docs/` — real G2 menu/game screenshots and verification log excerpt.
@@ -144,6 +150,12 @@ warnings suppressed; both targets are static musl ELF (`armv7hf` EABI5 and `aarc
 - `test.py` passes: defaults/override parsing and MIDI running-status/pressure parsing.
 - `validate_package.py` passes: scripts, 70×70 PNG, ARM32/ARM64 ELF class/machine/static check,
   build-info hashes, iNES demo magic and SHA-256, ZIP CRCs and ZIP/staged equality.
+- **ROM-browser regression on Gen 2** (v1.0.1): against a real library of **1374 `.nes` files**
+  (previous limit was 64), the menu log reports `1374 .nes file(s)` and the UI shows
+  `1 / 1374`. A screenshot captured from DRM shows Chinese title names with proper glyphs
+  (e.g. `1942-v1[高伟].nes`, `1943 中途岛海战(大字体)[高伟].nes`); mixed ASCII/CJK and
+  names longer than the row width truncate on UTF-8 code-point boundaries.
+  Screenshot: [`docs/screenshot-nes-unicode-1374.png`](docs/screenshot-nes-unicode-1374.png).
 - **QEMU ARM32 (Debian 6.1.0-50-armmp, Cortex-A15, virtio-gpu)**: the ARM32 binary loads
   `falling.nes`, opens a 1280×800 @75 Hz DRM output with double-buffered page flips, runs 120
   frames with `core error_count=0` and exits 0 (`MPC_NES_VM_EXIT=0`). Input/audio are disabled
@@ -183,7 +195,8 @@ warnings suppressed; both targets are static musl ELF (`armv7hf` EABI5 and `aarc
 - Audio has ~90 ms total pipeline latency (ring prefill 66 ms + ALSA buffer 23 ms) chosen for
   glitch-free playback on this device; video may drop some frames because the DSI panel is
   60.1 Hz while the NES NTSC frame rate is 60.0988 Hz.
-- The ROM browser only understands 8-bit ASCII filenames; non-ASCII names are shown with `?`.
+- The ROM browser handles UTF-8 BMP code points (Unifont); characters outside the BMP (most
+  emoji) and invalid UTF-8 byte sequences are shown as `?`.
 - Third-party Launcher runs with MPC application privileges; back up your projects/drive.
 
 ### Credits and licenses
@@ -194,6 +207,8 @@ warnings suppressed; both targets are static musl ELF (`armv7hf` EABI5 and `aarc
 - `retro_endianness.h` / `retro_inline.h` © The RetroArch team, MIT.
 - **NES Starter Kit** example ROM and license © igwgames, MIT; see
   [`launcher/roms/NES-STARTER-KIT-LICENSE.txt`](launcher/roms/NES-STARTER-KIT-LICENSE.txt).
+- **GNU Unifont 18.0.02** BMP glyph data: SIL Open Font License 1.1 and GPL-2.0-or-later with the
+  GNU font embedding exception; see [`vendor/unifont/LICENSE.txt`](vendor/unifont/LICENSE.txt).
 - `font8x8_basic.h` by Daniel Hepper (public domain), based on Marcel Sondaar/IBM VGA fonts.
 - MPC platform/frontend code and Launcher scripts: GPL-2.0-or-later; see
   [`launcher/MPC-PORT-LICENSE.txt`](launcher/MPC-PORT-LICENSE.txt). Platform approach and input
@@ -276,8 +291,10 @@ Pad 背光按**映射后的功能**分组：
 - **QuickNES 0.7.0 核心**以纯 C 源码内嵌（`vendor/quicknes/nes_emu`），直接链接成静态可执行
   文件，不依赖 libretro 包装、SDL 或 Qt；支持 iNES/NES 2.0 和 QuickNES 的 mapper 集合
   （常见 mapper 0/1/2/3/4/7、MMC3 游戏可运行）。
-- **自绘 ROM 浏览器**：与模拟器共用像素帧缓冲；8×8 位图字体、列表滚动、选中高亮、ROM
-  加载失败时显示核心错误信息，不依赖外部 GUI 库。
+- **自绘 ROM 浏览器**：与模拟器共用像素帧缓冲；ROM 列表动态增长，**没有 64 项之类的固定上限**，
+  支持滚动、选中高亮和 ROM 加载失败时的核心错误信息。ASCII 文件名用 8×8 位图字体；UTF-8
+  文件名会解码，并用内嵌 **GNU Unifont 18.0.02 BMP** 字形以 16×16 单元渲染（中文、日文、
+  韩文、西里尔文、带重音的拉丁字母等）。不依赖外部 GUI 库或系统字体。
 - **显示**：DRM/KMS dumb buffer；800×1280 竖向 DSI 输出旋转 90° 到 1280×800 XRGB8888 画布。
   NES 256×240 画面采用 3× 整数缩放，居中 768×720。双缓冲**异步** KMS page flip；面板
   按自己的刷新率（实测 60.1 Hz）显示，不阻塞模拟器帧。
@@ -290,9 +307,10 @@ Pad 背光按**映射后的功能**分组：
   `/dev/snd/midiC1D0`）。按每个 pad/按钮的物理边沿去重，兼容 G2 按住时的重复压力 Note On
   和双端口镜像事件——与 DOOM 移植修复的经验一致。可写 `saves/` 时自动读写电池 SRAM
   `saves/<rom>.sav`。
-- **Launcher**：`launch.sh` 把 ELF 和 ROM 复制到 `/tmp`、chmod、停止 `acvs`，设置
-  `HOME`/ROM/存档/控制目录后启动 NES；EXIT 和 HUP/INT/TERM 时恢复 `acvs`。不修改系统文件
-  或固件。`MPC_NES_MAX_FRAMES`、`MPC_NES_AUTOLOAD` 仅用于测试。
+- **Launcher**：`launch.sh` 只把 ELF 复制到 `/tmp`、chmod、停止 `acvs`，设置
+  `HOME`/ROM/存档/控制目录后启动 NES；EXIT 和 HUP/INT/TERM 时恢复 `acvs`。ROM 直接从
+  驱动读取（1377 个 ROM 的列表不会占满 RAM）。不修改系统文件或固件。
+  `MPC_NES_MAX_FRAMES`、`MPC_NES_AUTOLOAD` 仅用于测试。
 
 ### 从源码构建
 
@@ -305,7 +323,7 @@ python validate_package.py      # ELF/Launcher/示例 ROM/ZIP 校验
 ```
 
 输出：`build/bin/mpc-nes-arm32`、`build/bin/mpc-nes-arm64`、`dist/Launchers/NES/`、
-`dist/MPC-NES-MPC-One.zip`、`build-info.json`。最终 ARM64 二进制 938,128 字节，SHA-256 记录在
+`dist/MPC-NES-MPC-One.zip`、`build-info.json`。最终 ARM64 二进制 3,039,920 字节，SHA-256 记录在
 `build-info.json`。`build.py` 对前端开启警告、对 QuickNES 原源码关闭警告；两个目标都是静态
 musl ELF（armv7hf EABI5 与 aarch64）。
 
@@ -316,9 +334,12 @@ musl ELF（armv7hf EABI5 与 aarch64）。
 - `src/nes_render.c` — QuickNES 索引帧到 XRGB8888 的整数缩放。
 - `src/mpc_audio.c` — ALSA PCM 设备设置与音频线程/环形缓冲。
 - `src/mpc_input.c`、`src/mpc_controls.c`、`src/mpc_midi.c` — raw MIDI pad/按钮、改键与背光分区。
-- `src/mpc_ui.c`、`src/font8x8_basic.h` — 小位图字体与绘制辅助。
+- `src/mpc_ui.c`、`src/font8x8_basic.h` — ASCII 位图字体、UTF-8 解码、Unifont 字形渲染、
+  文件名截断与绘制辅助。
 - `vendor/quicknes/` — 内嵌 QuickNES `nes_emu` C 源码、RetroArch MIT 字节序头文件、
   GPL 许可证与来源说明 `SOURCE.txt`。
+- `vendor/unifont/` — GNU Unifont 18.0.02 的 BMP 位图数据（`unifont_bmp.bin`，65,536 个码位）、
+  许可证、来源说明，以及 `tools/make_unifont_bmp.py` 生成脚本。
 - `launcher/` — `launch.sh`、`launcher.json`、70×70 NES 手柄图标、快速 README、默认
   `controls.cfg`、MIT 示例 ROM 及许可。
 - `docs/` — 真机菜单/游戏截图与验证日志摘录。
@@ -331,6 +352,11 @@ musl ELF（armv7hf EABI5 与 aarch64）。
 - `test.py` 通过：默认/覆盖映射解析，MIDI running-status 与压力消息解析。
 - `validate_package.py` 通过：脚本、70×70 PNG、ARM32/ARM64 ELF 类型/静态检查、build-info
   哈希、iNES 示例 ROM 魔数与 SHA-256、ZIP CRC 一致性。
+- **Gen 2 ROM 浏览器回归测试（v1.0.1）**：使用真实的 **1374 个 `.nes` 文件**库（旧版本上限
+  64 项）验证，日志报告 `1374 .nes file(s)`，界面显示 `1 / 1374`。从 DRM 抓取的截图显示
+  中文游戏名正常渲染（如 `1942-v1[高伟].nes`、`1943 中途岛海战(大字体)[高伟].nes`）；
+  ASCII 与中文混排、超过一行宽度的名称按 UTF-8 码位边界截断并加省略号。截图：
+  [`docs/screenshot-nes-unicode-1374.png`](docs/screenshot-nes-unicode-1374.png)。
 - **QEMU ARM32**（Debian 6.1.0-50-armmp，Cortex-A15，virtio-gpu）：ARM32 二进制加载
   `falling.nes`，在 1280×800 @75 Hz 双缓冲 page flip 输出上运行 120 帧，`core error_count=0`，
   退出码 0（`MPC_NES_VM_EXIT=0`）。虚拟机内没有控制器/ALSA，因此音频和输入未启用；该测试
@@ -366,7 +392,8 @@ musl ELF（armv7hf EABI5 与 aarch64）。
   提示，若改了 pad 15，可在 `controls.cfg` 把 `menu` token 分配给其他 pad。
 - 音频管线总延迟约 90 ms（环形预填充 66 ms + ALSA 缓冲 23 ms），为免卡顿而取此值；DSI
   面板 60.1 Hz 与 NES NTSC 60.0988 Hz 略有差异，显示可能偶尔跳帧。
-- ROM 浏览器只处理 ASCII 文件名；非 ASCII 字符显示为 `?`。
+- ROM 浏览器支持 UTF-8 BMP 码位（Unifont）；BMP 之外的字符（大多数 emoji）及非法 UTF-8
+  字节显示为 `?`。
 - 第三方 Launcher 以 MPC 应用权限运行；请先备份工程和存储介质。
 
 ### 许可与致谢
@@ -377,6 +404,8 @@ musl ELF（armv7hf EABI5 与 aarch64）。
 - `retro_endianness.h` / `retro_inline.h` © The RetroArch team，MIT。
 - **NES Starter Kit** 示例 ROM 与许可 © igwgames，MIT；见
   [`launcher/roms/NES-STARTER-KIT-LICENSE.txt`](launcher/roms/NES-STARTER-KIT-LICENSE.txt)。
+- **GNU Unifont 18.0.02** BMP 字形数据：SIL Open Font License 1.1 及 GPL-2.0-or-later 的
+  GNU 字体嵌入例外；见 [`vendor/unifont/LICENSE.txt`](vendor/unifont/LICENSE.txt)。
 - `font8x8_basic.h` 作者 Daniel Hepper（Public Domain），基于 Marcel Sondaar/IBM VGA 字体。
 - MPC 平台/前端代码与 Launcher 脚本：GPL-2.0-or-later；见
   [`launcher/MPC-PORT-LICENSE.txt`](launcher/MPC-PORT-LICENSE.txt)。平台方案与输入经验复用

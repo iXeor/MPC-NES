@@ -75,21 +75,20 @@ case "$(uname -m 2>/dev/null || echo unknown)" in
 esac
 
 [ -f "$D/$BIN" ] || fail "missing $BIN"
-mkdir -p "$RAM/game/roms" "$RAM/game/saves" "$RAM/home" || fail "cannot create RAM folder"
+mkdir -p "$RAM/game" "$RAM/home" || fail "cannot create RAM folder"
 cp "$D/$BIN" "$RAM/mpc-nes" || fail "cannot copy executable to RAM"
 chmod 755 "$RAM/mpc-nes" || fail "cannot chmod RAM executable"
 [ -x "$RAM/mpc-nes" ] || fail "RAM executable is not executable"
 
-found_rom=0
-if [ -d "$D/roms" ]; then
-	for r in "$D/roms"/*.nes "$D/roms"/*.NES; do
-		[ -f "$r" ] || continue
-		rbase="$(basename "$r")"
-		cp "$r" "$RAM/game/roms/$rbase" || fail "cannot copy ROM $rbase"
-		found_rom=1
-	done
+# Read ROMs directly from the drive.  Earlier versions copied every ROM to
+# /tmp (RAM), which is slow and exhausts RAM for large libraries (the test
+# library has 1377 ROMs).  noexec only prevents executing files there.
+ROMDIR="$D/roms"
+if [ ! -d "$ROMDIR" ]; then
+	mkdir -p "$RAM/game/roms" || fail "cannot create fallback ROM folder"
+	ROMDIR="$RAM/game/roms"
+	echo "warning: $D/roms missing; using empty $ROMDIR"
 fi
-[ "$found_rom" = 1 ] || echo "warning: no .nes files in $D/roms"
 
 if [ -f "$D/data/controls.cfg" ]; then
 	cp "$D/data/controls.cfg" "$RAM/game/controls.cfg" || fail "cannot copy controls.cfg"
@@ -120,9 +119,9 @@ else
 	echo "$(date): warning: acvs was not active; continuing"
 fi
 
-echo "$(date): starting NES; ROMs=$RAM/game/roms state=$STATE"
+echo "$(date): starting NES; ROMs=$ROMDIR state=$STATE"
 cd "$STATE" || cd "$RAM" || fail "cannot enter state folder"
-HOME="$STATE" MPC_NES_ROM_DIR="$RAM/game/roms" MPC_NES_SAVE_DIR="$STATE" \
+HOME="$STATE" MPC_NES_ROM_DIR="$ROMDIR" MPC_NES_SAVE_DIR="$STATE" \
 	MPC_NES_CONFIG="$RAM/game/controls.cfg" "$RAM/mpc-nes"
 rc=$?
 echo "$(date): NES exited with status $rc"

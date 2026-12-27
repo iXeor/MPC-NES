@@ -29,6 +29,7 @@ def sha256(path: Path) -> str:
 def validate_dir() -> None:
     require(LAUNCHER_ROOT.is_dir(), "Launcher directory exists")
     for rel in ["launcher.json", "launch.sh", "button.png", "README.txt", "QUICKNES-LICENSE.txt",
+                "UNIFONT-LICENSE.txt",
                 "bin/mpc-nes-arm32", "bin/mpc-nes-arm64", "data/controls.cfg",
                 "roms/nes-starter-kit.nes", "roms/NES-STARTER-KIT-LICENSE.txt",
                 "roms/falling.nes", "roms/FALLING-LICENSE.txt"]:
@@ -52,7 +53,7 @@ def validate_dir() -> None:
     require((w, h) == (70, 70) and png[25] in (2, 6), "tile is exactly 70x70 RGB/RGBA")
 
     info = json.loads((ROOT / "build-info.json").read_text(encoding="utf-8"))
-    require(info["name"] == "MPC NES" and info["version"] == "1.0.0", "build-info name/version")
+    require(info["name"] == "MPC NES" and info["version"] == "1.0.1", "build-info name/version")
     specs = [("arm32", "mpc-nes-arm32", 1, 40, "EM_ARM"), ("arm64", "mpc-nes-arm64", 2, 183, "EM_AARCH64")]
     for target_id, filename, elf_class, machine, label in specs:
         b = (LAUNCHER_ROOT / "bin" / filename).read_bytes()

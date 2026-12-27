@@ -18,8 +18,10 @@ BUILD = ROOT / "build"
 DIST = ROOT / "dist"
 SRC = ROOT / "src"
 QUICKNES = ROOT / "vendor" / "quicknes"
+UNIFONT_BIN = ROOT / "vendor" / "unifont" / "unifont_bmp.bin"
+UNIFONT_C = BUILD / "unifont_bmp.c"
 LAUNCHER_SRC = ROOT / "launcher"
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 
 PLATFORM_SOURCES = [
     "main.c", "mpc_audio.c", "mpc_controls.c", "mpc_input.c",
@@ -87,6 +89,30 @@ def run(cmd: list[str], env: dict[str, str] | None = None, verbose: bool = False
         print(p.stdout.rstrip())
 
 
+def ensure_unifont_c() -> None:
+    """Generate a C array from the dense BMP Unifont table when needed."""
+    BUILD.mkdir(parents=True, exist_ok=True)
+    if not UNIFONT_BIN.is_file():
+        sys.exit(f"missing Unifont data: {UNIFONT_BIN}")
+    data = UNIFONT_BIN.read_bytes()
+    if len(data) != 0x10000 * 32:
+        sys.exit("unifont_bmp.bin must be 65536 * 32 bytes")
+    digest = hashlib.sha256(data).hexdigest()
+    marker = BUILD / "unifont_bmp.sha256"
+    if UNIFONT_C.is_file() and marker.is_file() and marker.read_text().strip() == digest:
+        return
+    lines = ["#include <stdint.h>", "const uint16_t mpc_unifont_bmp[65536][16] = {"]
+    for cp in range(0x10000):
+        base = cp * 32
+        rows = [int.from_bytes(data[base + row * 2:base + row * 2 + 2], "big")
+                for row in range(16)]
+        lines.append("{" + ",".join("0x%04X" % v for v in rows) + "},")
+    lines.append("};")
+    UNIFONT_C.write_text("\n".join(lines) + "\n", encoding="ascii")
+    marker.write_text(digest + "\n", encoding="ascii")
+    print(f"[unifont] generated unifont_bmp.c from {len(data):,} BMP bytes")
+
+
 def compile_target(zig: Path, name: str, debug: bool, verbose: bool) -> Path:
     t = TARGETS[name]
     obj_dir = BUILD / "obj" / name
@@ -123,6 +149,10 @@ def compile_target(zig: Path, name: str, debug: bool, verbose: bool) -> Path:
         objs.append(obj)
         cmd = base + ["-std=gnu11", "-w", "-c", str(QUICKNES / "nes_emu" / src), "-o", str(obj)]
         run(cmd, env=env, verbose=verbose)
+    obj = obj_dir / "unifont_bmp.o"
+    objs.append(obj)
+    cmd = base + ["-std=gnu11", "-w", "-c", str(UNIFONT_C), "-o", str(obj)]
+    run(cmd, env=env, verbose=verbose)
     link = base + ["-o", str(out)] + [str(p) for p in objs] + ["-pthread", "-lm"]
     if not debug:
         link += ["-s"]
@@ -149,6 +179,7 @@ def stage(zig: Path, targets: list[str]) -> tuple[Path, Path]:
         if p.is_file():
             shutil.copyfile(p, ldir / "roms" / p.name)
     shutil.copyfile(QUICKNES / "LICENSE", ldir / "QUICKNES-LICENSE.txt")
+    shutil.copyfile(ROOT / "vendor" / "unifont" / "LICENSE.txt", ldir / "UNIFONT-LICENSE.txt")
     os.chmod(ldir / "launch.sh", 0o755)
     records = []
     for name in targets:
@@ -181,6 +212,12 @@ def stage(zig: Path, targets: list[str]) -> tuple[Path, Path]:
         "frontend": "MPC NES custom frontend (GPL-2.0-or-later)",
         "core": "QuickNES nes_emu (LGPL-2.1-or-later modules)",
         "zig": zig.name,
+        "unifont": {
+            "version": "18.0.02",
+            "coverage": "BMP U+0000..U+FFFF (16x16 / 8x16 glyphs)",
+            "sha256": sha256(UNIFONT_BIN),
+            "license": "SIL OFL 1.1 + GPL-2.0-or-later with font embedding exception",
+        },
         "binaries": records,
         "demo_rom": {
             "file": "roms/nes-starter-kit.nes",
@@ -213,6 +250,7 @@ def main() -> int:
     zig = find_zig(args.zig)
     targets = ["arm32", "arm64"] if args.target == "all" else [args.target]
     print(f"zig: {zig}")
+    ensure_unifont_c()
     for name in targets:
         compile_target(zig, name, args.debug, args.verbose)
     if not args.no_stage:

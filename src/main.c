@@ -24,14 +24,14 @@
 #include "mpc_video.h"
 #include "nes_render.h"
 
-#define MAX_ROMS 64
 #define VIDEO_BUFFER_WIDTH  (nes_emu_image_width + 16)
 #define VIDEO_BUFFER_HEIGHT (nes_emu_image_height + 2)
 
 static char rom_dir[1024];
 static char save_dir[1024];
-static char rom_names[MAX_ROMS][256];
+static char **rom_names;
 static int rom_count;
+static int rom_cap;
 static char current_rom[256];
 static char menu_message[256];
 
@@ -62,7 +62,7 @@ static int has_nes_ext(const char *name)
 
 static int compare_names(const void *a, const void *b)
 {
-    return strcmp((const char *)a, (const char *)b);
+    return strcmp(*(char *const *)a, *(char *const *)b);
 }
 
 static int scan_roms(void)
@@ -75,7 +75,7 @@ static int scan_roms(void)
         fprintf(stderr, "[mpc-nes] cannot open ROM directory %s: %s\n", rom_dir, strerror(errno));
         return 0;
     }
-    while ((de = readdir(d)) != NULL && rom_count < MAX_ROMS) {
+    while ((de = readdir(d)) != NULL) {
         struct stat st;
         char path[1400];
         if (de->d_name[0] == '.' || !has_nes_ext(de->d_name))
@@ -83,7 +83,21 @@ static int scan_roms(void)
         snprintf(path, sizeof path, "%s/%s", rom_dir, de->d_name);
         if (stat(path, &st) != 0 || !S_ISREG(st.st_mode))
             continue;
-        snprintf(rom_names[rom_count], sizeof rom_names[rom_count], "%s", de->d_name);
+        if (rom_count == rom_cap) {
+            int newcap = rom_cap ? rom_cap * 2 : 32;
+            char **grown = realloc(rom_names, (size_t)newcap * sizeof *grown);
+            if (!grown) {
+                fprintf(stderr, "[mpc-nes] out of memory growing ROM list at %d entries\n", rom_count);
+                break;
+            }
+            rom_names = grown;
+            rom_cap = newcap;
+        }
+        rom_names[rom_count] = strdup(de->d_name);
+        if (!rom_names[rom_count]) {
+            fprintf(stderr, "[mpc-nes] out of memory for ROM name\n");
+            break;
+        }
         rom_count++;
     }
     closedir(d);
@@ -258,8 +272,8 @@ static void draw_menu(int selected, int *scroll)
     }
     mpc_ui_text(fb, w, h, w / 2 - mpc_ui_text_width("MPC NES", 6) / 2 + 4, 78, "MPC NES", 6, 0x000000);
     mpc_ui_text(fb, w, h, w / 2 - mpc_ui_text_width("MPC NES", 6) / 2, 74, "MPC NES", 6, 0xffffff);
-    mpc_ui_text(fb, w, h, w / 2 - mpc_ui_text_width("QuickNES core - Akai MPC One Gen 2", 2) / 2,
-                146, "QuickNES core - Akai MPC One Gen 2", 2, 0x6ed4ff);
+    mpc_ui_text(fb, w, h, w / 2 - mpc_ui_text_width("QuickNES core - Akai MPC One", 2) / 2,
+                146, "QuickNES core - Akai MPC One", 2, 0x6ed4ff);
     mpc_ui_rect(fb, w, h, 236, 196, 808, 398, 0x2a5d8a);
     mpc_ui_rect(fb, w, h, 240, 200, 800, 390, 0x08182c);
     if (selected < start)
@@ -277,19 +291,15 @@ static void draw_menu(int selected, int *scroll)
         for (i = 0; i < visible && start + i < rom_count; i++) {
             int idx = start + i;
             int y = 224 + i * 42;
-            char namebuf[80];
-            size_t len = strlen(rom_names[idx]);
+            char namebuf[256];
             if (idx == selected)
                 mpc_ui_rect(fb, w, h, 252, y - 5, 776, 34, 0x1e4f78);
-            if (len > 45) {
-                memcpy(namebuf, rom_names[idx], 42);
-                namebuf[42] = '.'; namebuf[43] = '.'; namebuf[44] = '.'; namebuf[45] = 0;
-            } else
-                snprintf(namebuf, sizeof namebuf, "%s", rom_names[idx]);
-            mpc_ui_text(fb, w, h, 272, y, namebuf, 2, idx == selected ? 0xffffff : 0xc9e3ff);
+            mpc_ui_utf8_truncate(namebuf, sizeof namebuf, rom_names[idx], 45);
+            mpc_ui_text_utf8(fb, w, h, 272, y, namebuf,
+                             idx == selected ? 0xffffff : 0xc9e3ff);
         }
         snprintf(line, sizeof line, "%d / %d", selected + 1, rom_count);
-        mpc_ui_text(fb, w, h, 930, 205, line, 2, 0x81b8e8);
+        mpc_ui_text(fb, w, h, 1020 - mpc_ui_text_width(line, 2), 205, line, 2, 0x81b8e8);
     }
     if (menu_message[0])
         mpc_ui_text(fb, w, h, 240, 610, menu_message, 2, 0xff7777);

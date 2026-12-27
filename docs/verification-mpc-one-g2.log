@@ -1,7 +1,7 @@
 ﻿# MPC NES - real MPC One Gen 2 (ACVA3, aarch64, MPC OS 3.11.0.12) verification log excerpts
-# Final ARM64 ELF sha256: 8d2ef5b187b97082132bb452608f40f261ee6e83f56eccdc424371c49ec790e5
-# Final ARM32 ELF sha256: eeed1ba3ec039475db92172555c5d23821dd1d975d118e2a0a947bf623427c3c
-# Final ZIP sha256: aea1ac4646c6fd765f767338a571f78a73117e1eccfef30be71a96a4dea1ce3a
+# Final ARM64 ELF sha256: b63a2c0e66d81effaf6bc0cc63561733ee4c9a806177a4391adb115c1c77cd9e
+# Final ARM32 ELF sha256: f0b96e3c9d72e4725dfbe594430f3d3e69eda5761e4846128b7ca04a45555a50
+# Final ZIP sha256: 476113801775d3f79e776e9e8e70db96b3c4ec6a85d91afbf7edc0c2d5a9edfa
 #
 # 1) Final build: 1800-frame automated run of the MIT NES Starter Kit ROM, audio-queue pacing + async page flips:
 Sun Dec 27 04:41:19 UTC 2026: MPC NES launch; dir=/media/3038-3162/Launchers/NES
@@ -53,3 +53,9 @@ Sun Dec 27 04:41:51 UTC 2026: acvs is now active
 # A following DRM capture showed the 70-colour ROM menu again (not the game image).
 
 # 5) ARM32 QEMU (Debian 6.1.0-50-armmp, Cortex-A15, virtio-gpu, no controller/audio); see verification-qemu-arm32.log
+
+# 6) v1.0.1 ROM-browser regression on the real device library (previous binary saw only 64):
+# [mpc-nes] ROM directory /media/3038-3162/Launchers/NES/roms: 1374 .nes file(s)
+# DRM capture docs/screenshot-nes-unicode-1374.png shows '1 / 1374' with Chinese titles:
+#   1942-v1[高伟].nes, 1943 中途岛海战(大字体)[高伟].nes, 1943 中途岛海战-v1.0[KasuraJ].nes, ...
+# ROMs are now read directly from the drive (not copied to RAM); the 64-entry static array was replaced by a realloc-grown list.
