@@ -1,0 +1,55 @@
+﻿# MPC NES - real MPC One Gen 2 (ACVA3, aarch64, MPC OS 3.11.0.12) verification log excerpts
+# Final ARM64 ELF sha256: 8d2ef5b187b97082132bb452608f40f261ee6e83f56eccdc424371c49ec790e5
+# Final ARM32 ELF sha256: eeed1ba3ec039475db92172555c5d23821dd1d975d118e2a0a947bf623427c3c
+# Final ZIP sha256: aea1ac4646c6fd765f767338a571f78a73117e1eccfef30be71a96a4dea1ce3a
+#
+# 1) Final build: 1800-frame automated run of the MIT NES Starter Kit ROM, audio-queue pacing + async page flips:
+Sun Dec 27 04:41:19 UTC 2026: MPC NES launch; dir=/media/3038-3162/Launchers/NES
+Sun Dec 27 04:41:21 UTC 2026: starting NES; ROMs=/tmp/mpc-nes.3015/game/roms state=/media/3038-3162/Launchers/NES/saves
+[mpc-nes] startup: ROMs=/tmp/mpc-nes.3015/game/roms saves=/media/3038-3162/Launchers/NES/saves max_frames=1800
+[mpc-nes/video] /dev/dri/card0: 800x1280 @ 60.1 Hz scanout, stride 3200, double-buffered page flip, rotation 90 -> 1280x800 upright
+[mpc-nes/video] graphics ready (1280x800 upright)
+[mpc-nes/audio] using /dev/snd/pcmC0D0p
+[mpc-nes/audio] PCM 44100 Hz, 2 ch, S32_LE, period 256, buffer 1024
+[mpc-nes/audio] ring prefill 2940 frames (~66 ms), capacity 16384 frames
+[mpc-nes/input] controller handshake skipped (Gen 2 default)
+[mpc-nes/input] functional pad backlights enabled (model 0x00)
+[mpc-nes/input] controller ready (pads ch10, buttons ch1)
+[mpc-nes] loaded nes-starter-kit.nes (262160 bytes), mapper=18, rate=44100 Hz, channels=5
+[mpc-nes/video] first frame scanned out
+[mpc-nes] MPC_NES_MAX_FRAMES=1800 reached; exiting cleanly
+[mpc-nes] perf avg us/frame: total=16601 emu=55 audio=3 render=529 present=2784 (fps=60.23)
+[mpc-nes] emulation stopped after 1800 frames; core error_count=0
+[mpc-nes] battery SRAM saved to /media/3038-3162/Launchers/NES/saves/nes-starter-kit.sav
+[mpc-nes/audio] stats: queued=1320982 frames, underrun_blocks=0, dropped=0, prefill=2940
+[mpc-nes] exiting with status 0
+Sun Dec 27 04:41:51 UTC 2026: NES launcher exiting with status 0
+Sun Dec 27 04:41:51 UTC 2026: restarting acvs
+Sun Dec 27 04:41:51 UTC 2026: acvs is now active
+
+# 2) Historical audio buffer diagnosis on the same device (kept for context):
+#  - Synchronous page-flip build (~57.53 fps), 900 frames: 531 underrun blocks -> choppy audio.
+#  - Async flip still using a blocking first frame as prefix (300 frames): 148 underrun blocks.
+#  - Added 4-frame ring prefill (2940 frames at 44.1k) and 256x4=1024 ALSA buffer: 0 underruns.
+[mpc-nes/audio] PCM 44100 Hz, 2 ch, S32_LE, period 256, buffer 1024
+[mpc-nes] perf avg us/frame: total=17381 emu=119 audio=8 render=815 present=16432 (fps=57.53)
+[mpc-nes/audio] stats: queued=220163 frames, underrun_blocks=148, dropped=0, prefill=2940
+[mpc-nes/audio] PCM 44100 Hz, 2 ch, S32_LE, period 256, buffer 1024
+[mpc-nes] perf avg us/frame: total=16405 emu=61 audio=4 render=537 present=2745 (fps=60.95)
+[mpc-nes/audio] stats: queued=220163 frames, underrun_blocks=0, dropped=0, prefill=2940
+
+# 3) G2 DATA JOG WHEEL actual raw MIDI (the old MPC docs say CC 0x60, but G2 sends CC 0x64=100):
+[mpc-nes/input/dbg] src=0 msg=b0 64 01
+[mpc-nes/input] data wheel cc=100 value=1 delta=1
+[mpc-nes/input/dbg] src=0 msg=b0 64 7f
+[mpc-nes/input] data wheel cc=100 value=127 delta=-1
+# After wheel scrolling in the two-ROM menu the operator loaded nes-starter-kit.nes (second entry).
+
+# 4) In-game return-to-ROM-browser path (equivalent to pressing the default pad15=menu):
+[mpc-nes] test: returning to ROM browser after 120 frames
+[mpc-nes] perf avg us/frame: total=16000 emu=51 audio=7 render=586 present=2979 (fps=62.50)
+[mpc-nes] emulation stopped after 120 frames; core error_count=0
+[mpc-nes] returned to ROM browser
+# A following DRM capture showed the 70-colour ROM menu again (not the game image).
+
+# 5) ARM32 QEMU (Debian 6.1.0-50-armmp, Cortex-A15, virtio-gpu, no controller/audio); see verification-qemu-arm32.log

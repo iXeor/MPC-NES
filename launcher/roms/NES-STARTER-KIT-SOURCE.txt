@@ -1,0 +1,5 @@
+﻿NES Starter Kit example game (MIT License, Copyright 2018-2024)
+Source: https://github.com/igwgames/nes-starter-kit
+ROM download: https://s3.amazonaws.com/nes-starter-kit/main/starter.latest.nes
+This is a freely redistributable homebrew example used as the bundled demo.
+

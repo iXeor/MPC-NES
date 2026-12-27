@@ -1,0 +1,38 @@
+{
+  "name": "MPC NES",
+  "version": "1.0.0",
+  "target": "Akai MPC One Gen 2 (ACVA3, ARM64) / MPC One Gen 1 (ARM32), MPC OS 3.11+",
+  "frontend": "MPC NES custom frontend (GPL-2.0-or-later)",
+  "core": "QuickNES nes_emu (LGPL-2.1-or-later modules)",
+  "zig": "zig.exe",
+  "binaries": [
+    {
+      "id": "arm32",
+      "binary": "bin/mpc-nes-arm32",
+      "size": 846200,
+      "sha256": "eeed1ba3ec039475db92172555c5d23821dd1d975d118e2a0a947bf623427c3c",
+      "elf_target": "arm-linux-musleabihf"
+    },
+    {
+      "id": "arm64",
+      "binary": "bin/mpc-nes-arm64",
+      "size": 938128,
+      "sha256": "8d2ef5b187b97082132bb452608f40f261ee6e83f56eccdc424371c49ec790e5",
+      "elf_target": "aarch64-linux-musl"
+    }
+  ],
+  "demo_rom": {
+    "file": "roms/nes-starter-kit.nes",
+    "size": 262160,
+    "sha256": "ae51e57252258f3e331b98255007d4796a4fe83bc28700325eda0a402c7ec98d",
+    "license": "MIT (NES Starter Kit by igwgames)"
+  },
+  "extra_roms": [
+    {
+      "file": "roms/falling.nes",
+      "size": 40976,
+      "sha256": "f597c76ef431eb1c2d79ffa6e1827f1d46006404398bfa0484d9d8f72c67e943",
+      "license": "MIT (Falling by tragicmuffin)"
+    }
+  ]
+}

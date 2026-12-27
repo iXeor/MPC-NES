@@ -1,0 +1,7 @@
+﻿QuickNES_Core from https://github.com/libretro/QuickNES_Core
+commit: 571b8839c7d56f9139961b7625a6ec44d2228540
+
+Only the standalone nes_emu/ C sources and the two retro_* inline/endian headers are vendored.
+The libretro wrapper is not used. Individual source files carry LGPL-2.1-or-later
+headers (Shay Green / blargg); the repository LICENSE is GPL-2.0. See LICENSE.
+

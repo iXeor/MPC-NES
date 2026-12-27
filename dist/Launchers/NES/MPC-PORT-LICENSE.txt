@@ -1,0 +1,28 @@
+MPC NES platform/port code
+Copyright (C) 2026 MPC NES port contributors
+
+The new MPC One platform/frontend code under src/ (DRM/KMS display, ALSA audio,
+raw-MIDI controller input, NES pad mapping, ROM browser, build and launcher
+scripts) is licensed under the GNU General Public License, version 2 or (at
+your option) any later version.  It is distributed WITHOUT ANY WARRANTY.
+
+QuickNES core
+-------------
+The vendored nes_emu/ sources are Copyright (C) 2004-2006 Shay Green and are
+distributed under the GNU Lesser General Public License, version 2.1 or later
+(some files are GPL-2.0-or-later).  See QUICKNES-LICENSE.txt in this Launcher
+folder for the GPL-2.0 text; the source files in the repository under
+vendor/quicknes/nes_emu/ carry their LGPL-2.1-or-later headers.  The libretro
+endianness headers are Copyright (C) 2010-2020 The RetroArch team under the
+MIT license.
+
+Included demo ROM
+-----------------
+files in roms/nes-starter-kit.nes is the MIT-licensed "NES Starter Kit" example
+game by igwgames (Copyright 2018-2024).  See roms/NES-STARTER-KIT-LICENSE.txt
+and roms/NES-STARTER-KIT-SOURCE.txt.  Other ROMs are not included.
+
+No Akai firmware, kernel, or proprietary code is included.  The MPC One
+controller initialization bytes and LED SysEx details come from public
+community documentation/projects (nzimas/granola-openmpc, TheKikGen/
+MPC-LiveXplore, mpc-addin-remote); see README.md for links.

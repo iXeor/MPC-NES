@@ -1,0 +1,16 @@
+﻿# QEMU ARM32 verification (Debian 6.1.0-50-armmp, Cortex-A15, virtio-gpu, no ALSA/controller)
+# Binary: dist/Launchers/NES/bin/mpc-nes-arm32, final build hash eeed1ba3ec039475db92172555c5d23821dd1d975d118e2a0a947bf623427c3c
+MPC_NES_VM_INIT: uname=Linux (none) 6.1.0-50-armmp #1 SMP Debian 6.1.176-1 (2026-07-02) armv7l GNU/Linux
+[mpc-nes] ROM directory /game/roms: 2 .nes file(s)
+[mpc-nes/video] /dev/dri/card0: 1280x800 @ 75.0 Hz scanout, stride 5120, double-buffered page flip, rotation 0 -> 1280x800 upright
+[mpc-nes/video] graphics ready (1280x800 upright)
+[mpc-nes/audio] sound disabled by MPC_NES_NOSOUND
+[mpc-nes/input] no controller found; MPC_NES_ALLOW_NO_INPUT set
+[mpc-nes] loaded falling.nes (40976 bytes), mapper=0, rate=44100 Hz, channels=5
+[mpc-nes/video] first frame scanned out
+[mpc-nes] MPC_NES_MAX_FRAMES=120 reached; exiting cleanly
+[mpc-nes] perf avg us/frame: total=17318 emu=246 audio=17 render=2718 present=2816 (fps=57.74)
+[mpc-nes] emulation stopped after 120 frames; core error_count=0
+[mpc-nes/audio] stats: queued=0 frames, underrun_blocks=0, dropped=0, prefill=0
+[mpc-nes] exiting with status 0
+MPC_NES_VM_EXIT=0
