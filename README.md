@@ -136,6 +136,8 @@ warnings suppressed; both targets are static musl ELF (`armv7hf` EABI5 and `aarc
   default `controls.cfg`, MIT demo ROM + license.
 - `docs/` — real G2 menu/game screenshots and verification log excerpt.
 - `dist/` — staged `Launchers/NES` and final release ZIP.
+- `LICENSE` — top-level GPL-2.0 license text for this distribution; the component notices in
+  `vendor/quicknes/`, `launcher/MPC-PORT-LICENSE.txt` and `launcher/roms/` apply as described above.
 
 ### Validation
 
@@ -321,6 +323,8 @@ musl ELF（armv7hf EABI5 与 aarch64）。
   `controls.cfg`、MIT 示例 ROM 及许可。
 - `docs/` — 真机菜单/游戏截图与验证日志摘录。
 - `dist/` — 暂存的 `Launchers/NES` 和最终发布 ZIP。
+- `LICENSE` — 本发行版的顶层 GPL-2.0 许可证文本；上文所述 `vendor/quicknes/`、
+  `launcher/MPC-PORT-LICENSE.txt` 和 `launcher/roms/` 中的组件许可见各自文件。
 
 ### 已做验证
 
